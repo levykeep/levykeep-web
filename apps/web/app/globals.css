@@ -15,6 +15,7 @@ body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.55 va
 .wrap { width: min(100% - 2rem, 64rem); margin-inline: auto; }
 h1, h2, h3 { line-height: 1.15; text-wrap: balance; margin: 0 0 .5rem; }
 h1 { font-size: clamp(1.9rem, 5vw, 3rem); letter-spacing: -.02em; }
+h1 + .lead { margin-top: 1rem; }
 h2 { font-size: 1.45rem; }
 h3 { font-size: 1.1rem; }
 p { margin: 0 0 1rem; max-width: 65ch; }
@@ -46,6 +47,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 input, select { font: inherit; width: 100%; padding: .5rem .65rem; border: 1px solid #9aa7bb; border-radius: 6px; background: #fff; color: var(--ink); }
 
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.4rem; margin-bottom: 1rem; }
+.panel > :last-child, .panel > :last-child > :last-child { margin-bottom: 0; }
 .panel-title { font-weight: 700; }
 .hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 2.5rem; align-items: center; margin-top: 1rem; }
 .fund-track { display: flex; gap: 3px; height: 2.75rem; }
@@ -55,7 +57,7 @@ input, select { font: inherit; width: 100%; padding: .5rem .65rem; border: 1px s
 .fund-figures { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; margin: 1rem 0; }
 .fund-figures dt { font-weight: 600; }
 .fund-figures dd { margin: 0; font-size: 1.6rem; font-weight: 750; font-variant-numeric: tabular-nums; }
-.fund-figures dd.hint { font-size: .875rem; font-weight: 400; }
+.fund-figures dd.hint { font-size: .875rem; font-weight: 400; font-variant-numeric: normal; }
 .fund-figures small { font-size: .9rem; font-weight: 500; color: var(--muted); }
 .key { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; margin-right: .45rem; }
 .key.operating { background: var(--operating); }
@@ -84,7 +86,7 @@ input, select { font: inherit; width: 100%; padding: .5rem .65rem; border: 1px s
 .status.s3, .status.s5 { color: var(--bad); }
 .quotes { list-style: none; padding: 0; margin: .5rem 0 1rem; }
 .quotes li { padding: .45rem 0; border-top: 1px solid var(--line); }
-.tag { margin-left: .6rem; font-size: .8rem; font-weight: 650; color: var(--reserve); }
+.tag { display: inline-block; margin-left: .6rem; font-size: .8rem; font-weight: 650; color: var(--reserve); }
 .votes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: .4rem; }
 .votes i { width: 1.6rem; height: .7rem; border-radius: 3px; background: var(--line); }
 .votes .yes { background: var(--good); }
