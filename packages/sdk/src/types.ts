@@ -1,0 +1,62 @@
+export interface Estate {
+  name: string;
+  chair: string;
+  manager: string;
+  unit_count: number;
+  sealed: boolean;
+}
+
+export interface Unit {
+  label: string;
+  owner: string;
+}
+
+export interface Fund {
+  token: string;
+  reserve_bps: number;
+  operating: bigint;
+  reserve: bigint;
+}
+
+export interface Levy {
+  amount: bigint;
+  period: bigint;
+  start: bigint;
+  accrued: bigint;
+}
+
+export enum Status {
+  Quoting = 0,
+  Voting = 1,
+  Approved = 2,
+  Rejected = 3,
+  Paid = 4,
+  Cancelled = 5,
+}
+
+export interface Work {
+  estate_id: bigint;
+  title: string;
+  scope_hash: Uint8Array;
+  status: Status;
+  quote_count: number;
+  chosen_quote: number;
+  yes: number;
+  no: number;
+  deadline: bigint;
+}
+
+export interface Quote {
+  contractor: string;
+  amount: bigint;
+  document_hash: Uint8Array;
+}
+
+/** An account and the function that signs for it. Wallets provide this. */
+export interface Signer {
+  address: string;
+  signTransaction: (
+    xdr: string,
+    options?: { networkPassphrase?: string; address?: string },
+  ) => Promise<{ signedTxXdr: string; signerAddress?: string }>;
+}
