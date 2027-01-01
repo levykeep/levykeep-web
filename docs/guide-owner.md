@@ -14,6 +14,17 @@ When a job is open for voting, your unit's **Approve** and **Reject** buttons ap
 
 Not voting counts against a job, because it needs more than half of all units.
 
+## Check a document you were sent
+
+Under **Check a document**, choose the file, or switch to typing and paste the text. The page tells you whether it is an exact copy of a scope, quote or invoice recorded for the estate, and which one. The document stays in your browser, and you do not need an account.
+
+To try it on the [demo estate](https://levykeep.github.io/levykeep-web/estate/?id=1), choose **Type text instead** and enter `Repaint stairwells`.
+
+- **It matches** means the document is the one that was recorded. It does not mean the price is fair or the contractor is real.
+- **No match** can mean a different document, but also a scan or a copy that was saved again. Ask for the original before you accuse anyone.
+
+Invoices for running costs can be checked only when the history service is connected. The page says so when it is not.
+
 ## Elect a new chair
 
 If the chair leaves, loses their key or stops acting for you, owners can replace them. Under **Who runs this estate**, enter the account you want as chair and vote. The change happens as soon as more than half of all units back the same account. The old chair cannot block it.

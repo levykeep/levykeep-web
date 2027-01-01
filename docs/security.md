@@ -17,6 +17,7 @@ The contracts have **not been audited**. They run on testnet only.
 
 - **A dishonest unit list.** Before sealing, the chair decides which units exist and who owns them. Owners should check the list before paying.
 - **Collusion.** A manager can invite a friend to send a second, higher quote. Owners can see every quote, but the contract cannot tell whether they are genuine.
+- **False documents.** A fingerprint shows that a document has not changed since it was recorded. It does not show that the document was honest.
 - **Bad work.** The chair confirms completion. The contract cannot inspect a roof.
 - **Wasted operating money.** The manager can spend the operating balance freely. Payments are public, so waste can be seen but not stopped.
 - **Lost keys.** Owners can elect a new chair, and the chair can name a new manager. An owner who loses their key cannot be restored, and that unit's vote is lost. If half the units are lost, no vote can pass.
