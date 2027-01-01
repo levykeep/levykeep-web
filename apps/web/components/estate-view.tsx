@@ -1,12 +1,15 @@
 "use client";
 
-import { formatAmount, type Fund, hashDocument, LevykeepError, parseAmount, TESTNET } from "@levykeep/sdk";
+import { formatAmount, type Fund, LevykeepError, parseAmount, TESTNET } from "@levykeep/sdk";
 import { useSearchParams } from "next/navigation";
+import { hashField } from "@/lib/documents";
 import { DAY, describePeriod, explorerUrl, levykeep, shortAddress, tokenName } from "@/lib/levykeep";
 import { useLoad } from "@/lib/use-load";
 import { useWallet } from "@/lib/wallet";
 import { Action, AddressField, Field, text } from "./action";
 import { Activity } from "./activity";
+import { DocumentCheck } from "./document-check";
+import { DocumentField } from "./document-field";
 import { FundBar } from "./fund-bar";
 import { Job } from "./job";
 import { People } from "./people";
@@ -138,11 +141,11 @@ function EstateDetail({ id }: { id: bigint }) {
                 pending="Paying…"
                 quiet
                 onDone={refresh}
-                run={async (s, f) => levykeep.spendOperating(s, id, text(f, "to"), parseAmount(text(f, "amount")), await hashDocument(text(f, "reference")))}
+                run={async (s, f) => levykeep.spendOperating(s, id, text(f, "to"), parseAmount(text(f, "amount")), await hashField(f, "document"))}
               >
                 <AddressField label="Pay to" name="to" />
                 <Field label={`Amount (${unit})`} name="amount" inputMode="decimal" />
-                <Field label="Invoice reference" name="reference" hint="Only a fingerprint of this is stored on chain." />
+                <DocumentField label="Invoice" name="document" />
               </Action>
             )}
           </div>
@@ -158,13 +161,15 @@ function EstateDetail({ id }: { id: bigint }) {
         {fund && (isChair || isManager) && (
           <div className="panel">
             <h3>Propose a job</h3>
-            <Action label="Propose" pending="Proposing…" onDone={refresh} run={async (s, f) => levykeep.propose(s, id, text(f, "title"), await hashDocument(text(f, "scope")))}>
+            <Action label="Propose" pending="Proposing…" onDone={refresh} run={async (s, f) => levykeep.propose(s, id, text(f, "title"), await hashField(f, "scope"))}>
               <Field label="What needs doing" name="title" maxLength={96} placeholder="Replace borehole pump" />
-              <Field label="Scope of work" name="scope" hint="Only a fingerprint is stored on chain. Keep your own copy of the text." />
+              <DocumentField label="Scope of work" name="scope" />
             </Action>
           </div>
         )}
       </section>
+
+      {(jobs.length > 0 || fund) && <DocumentCheck estateId={id} jobs={jobs} unitName={unit} />}
 
       <section>
         <h2>Units</h2>
