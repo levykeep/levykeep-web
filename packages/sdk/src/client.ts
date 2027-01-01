@@ -1,0 +1,184 @@
+import { contract } from "@stellar/stellar-sdk";
+import type { LevykeepConfig } from "./config";
+import { type ContractName, explain } from "./errors";
+import type { Estate, Fund, Levy, Quote, Signer, Unit, Work } from "./types";
+
+type Args = Record<string, unknown>;
+
+/** Typed access to the three Levykeep contracts. */
+export class Levykeep {
+  private readonly clients = new Map<ContractName, Promise<contract.Client>>();
+
+  constructor(readonly config: LevykeepConfig) {}
+
+  // Reads. These are simulated, so they cost nothing and need no wallet.
+
+  estate(id: bigint): Promise<Estate> {
+    return this.read("registry", "estate", { estate_id: id });
+  }
+  estateCount(): Promise<bigint> {
+    return this.read("registry", "estate_count");
+  }
+  unit(estateId: bigint, unitId: number): Promise<Unit> {
+    return this.read("registry", "unit", { estate_id: estateId, unit_id: unitId });
+  }
+  fund(estateId: bigint): Promise<Fund> {
+    return this.read("fund", "fund", { estate_id: estateId });
+  }
+  levy(estateId: bigint): Promise<Levy | undefined> {
+    return this.read("fund", "levy", { estate_id: estateId });
+  }
+  balanceDue(estateId: bigint, unitId: number): Promise<bigint> {
+    return this.read("fund", "balance_due", { estate_id: estateId, unit_id: unitId });
+  }
+  work(workId: bigint): Promise<Work> {
+    return this.read("works", "work", { work_id: workId });
+  }
+  quote(workId: bigint, quoteId: number): Promise<Quote> {
+    return this.read("works", "quote", { work_id: workId, quote_id: quoteId });
+  }
+  voteOf(workId: bigint, unitId: number): Promise<boolean | undefined> {
+    return this.read("works", "vote_of", { work_id: workId, unit_id: unitId });
+  }
+  workCount(): Promise<bigint> {
+    return this.read("works", "work_count");
+  }
+  minVotingSecs(): Promise<bigint> {
+    return this.read("works", "min_voting_secs");
+  }
+
+  /** Every job for one estate, newest first. Reads all jobs to find them. */
+  async worksOf(estateId: bigint): Promise<{ id: bigint; work: Work }[]> {
+    const count = Number(await this.workCount());
+    const all = await inBatches(count, async (n) => ({ id: BigInt(n), work: await this.work(BigInt(n)) }));
+    return all.filter(({ work }) => work.estate_id === estateId).reverse();
+  }
+
+  async unitsOf(estateId: bigint, count: number): Promise<{ id: number; unit: Unit }[]> {
+    return inBatches(count, async (id) => ({ id, unit: await this.unit(estateId, id) }));
+  }
+
+  async quotesOf(workId: bigint, count: number): Promise<{ id: number; quote: Quote }[]> {
+    return inBatches(count, async (id) => ({ id, quote: await this.quote(workId, id) }));
+  }
+
+  // Writes. Each one is simulated, signed by `signer` and sent.
+
+  createEstate(signer: Signer, manager: string, name: string): Promise<bigint> {
+    return this.write(signer, "registry", "create_estate", { chair: signer.address, manager, name });
+  }
+  addUnit(signer: Signer, estateId: bigint, label: string, owner: string): Promise<number> {
+    return this.write(signer, "registry", "add_unit", { estate_id: estateId, label, owner });
+  }
+  sealUnits(signer: Signer, estateId: bigint): Promise<void> {
+    return this.write(signer, "registry", "seal_units", { estate_id: estateId });
+  }
+  transferUnit(signer: Signer, estateId: bigint, unitId: number, newOwner: string): Promise<void> {
+    return this.write(signer, "registry", "transfer_unit", { estate_id: estateId, unit_id: unitId, new_owner: newOwner });
+  }
+  setManager(signer: Signer, estateId: bigint, newManager: string): Promise<void> {
+    return this.write(signer, "registry", "set_manager", { estate_id: estateId, new_manager: newManager });
+  }
+  openFund(signer: Signer, estateId: bigint, token: string, reserveBps: number): Promise<void> {
+    return this.write(signer, "fund", "open_fund", { estate_id: estateId, token, reserve_bps: reserveBps });
+  }
+  raiseReserveShare(signer: Signer, estateId: bigint, reserveBps: number): Promise<void> {
+    return this.write(signer, "fund", "raise_reserve_share", { estate_id: estateId, reserve_bps: reserveBps });
+  }
+  setLevy(signer: Signer, estateId: bigint, amount: bigint, periodSecs: bigint): Promise<void> {
+    return this.write(signer, "fund", "set_levy", { estate_id: estateId, amount, period: periodSecs });
+  }
+  pay(signer: Signer, estateId: bigint, unitId: number, amount: bigint): Promise<void> {
+    return this.write(signer, "fund", "pay", { payer: signer.address, estate_id: estateId, unit_id: unitId, amount });
+  }
+  spendOperating(signer: Signer, estateId: bigint, to: string, amount: bigint, documentHash: Uint8Array): Promise<void> {
+    return this.write(signer, "fund", "spend_operating", { estate_id: estateId, to, amount, document_hash: documentHash });
+  }
+  propose(signer: Signer, estateId: bigint, title: string, scopeHash: Uint8Array): Promise<bigint> {
+    return this.write(signer, "works", "propose", { proposer: signer.address, estate_id: estateId, title, scope_hash: scopeHash });
+  }
+  addQuote(signer: Signer, workId: bigint, contractor: string, amount: bigint, documentHash: Uint8Array): Promise<number> {
+    return this.write(signer, "works", "add_quote", { work_id: workId, contractor, amount, document_hash: documentHash });
+  }
+  openVote(signer: Signer, workId: bigint, quoteId: number, votingSecs: bigint): Promise<void> {
+    return this.write(signer, "works", "open_vote", { work_id: workId, quote_id: quoteId, voting_secs: votingSecs });
+  }
+  vote(signer: Signer, workId: bigint, unitId: number, approve: boolean): Promise<void> {
+    return this.write(signer, "works", "vote", { work_id: workId, unit_id: unitId, approve });
+  }
+  closeVote(signer: Signer, workId: bigint): Promise<void> {
+    return this.write(signer, "works", "close_vote", { work_id: workId });
+  }
+  confirmAndPay(signer: Signer, workId: bigint): Promise<void> {
+    return this.write(signer, "works", "confirm_and_pay", { work_id: workId });
+  }
+  cancel(signer: Signer, workId: bigint): Promise<void> {
+    return this.write(signer, "works", "cancel", { work_id: workId });
+  }
+
+  /** Loads a contract's interface from the network once and reuses it. */
+  private client(name: ContractName): Promise<contract.Client> {
+    let client = this.clients.get(name);
+    if (!client) {
+      client = contract.Client.from({
+        contractId: this.config[name],
+        rpcUrl: this.config.rpcUrl,
+        networkPassphrase: this.config.networkPassphrase,
+      });
+      client.catch(() => this.clients.delete(name));
+      this.clients.set(name, client);
+    }
+    return client;
+  }
+
+  private async read<T>(name: ContractName, method: string, args: Args = {}): Promise<T> {
+    try {
+      const tx = await contract.Client.invoke<unknown>(await this.client(name), method, args);
+      keepErrorCodes(tx);
+      return unwrap<T>(tx.result);
+    } catch (cause) {
+      throw explain(name, method, cause);
+    }
+  }
+
+  private async write<T>(signer: Signer, name: ContractName, method: string, args: Args): Promise<T> {
+    try {
+      const tx = await contract.Client.invoke<unknown>(await this.client(name), method, args, {
+        publicKey: signer.address,
+        signTransaction: signer.signTransaction,
+        // Ten times the minimum, so a busy ledger does not strand the payment.
+        fee: "1000",
+      });
+      keepErrorCodes(tx);
+      unwrap(tx.result);
+      const sent = await tx.signAndSend();
+      return unwrap<T>(sent.result);
+    } catch (cause) {
+      throw explain(name, method, cause);
+    }
+  }
+}
+
+/**
+ * The Stellar SDK swaps contract error codes for doc comments, and ours have
+ * none. Without the swap the original error, code included, is thrown instead.
+ */
+function keepErrorCodes(tx: contract.AssembledTransaction<unknown>): void {
+  tx.options.errorTypes = undefined;
+}
+
+/** Contract functions that can fail return a Result. This opens it. */
+function unwrap<T>(result: unknown): T {
+  const isResult = typeof result === "object" && result !== null && "unwrap" in result;
+  return isResult ? (result as contract.Result<T>).unwrap() : (result as T);
+}
+
+/** Runs `load` for 1..count, a few at a time, and keeps the order. */
+async function inBatches<T>(count: number, load: (n: number) => Promise<T>, size = 8): Promise<T[]> {
+  const out: T[] = [];
+  for (let first = 1; first <= count; first += size) {
+    const batch = Array.from({ length: Math.min(size, count - first + 1) }, (_, i) => load(first + i));
+    out.push(...(await Promise.all(batch)));
+  }
+  return out;
+}
