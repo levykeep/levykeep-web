@@ -36,6 +36,10 @@ live("creates an estate and takes a payment", { timeout: 120_000 }, async () => 
   await levykeep.openFund(chair, id, TESTNET.nativeToken, 3000);
   await levykeep.pay(chair, id, 1, parseAmount("10"));
   expect(await levykeep.fund(id)).toMatchObject({ operating: parseAmount("7"), reserve: parseAmount("3") });
+  const job = await levykeep.propose(chair, id, "Roof", await hashDocument("scope"));
+  expect((await levykeep.worksOf(id)).map((entry) => entry.id)).toEqual([job]);
+  expect(await levykeep.committed(id)).toBe(0n);
+  await expect(levykeep.voteChair(chair, id, 1, chair.address)).rejects.toThrow("That account is already the chair.");
   await expect(
     levykeep.spendOperating(manager, id, chair.address, parseAmount("8"), await hashDocument("invoice")),
   ).rejects.toThrow("The operating balance does not cover that.");

@@ -9,6 +9,8 @@ const MESSAGES: Record<ContractName, Record<number, string>> = {
     5: "Add at least one unit before sealing.",
     6: "Names must be between 1 and 64 characters.",
     7: "That number is too large.",
+    8: "Seal the estate before electing a chair.",
+    9: "That account is already the chair.",
   },
   fund: {
     1: "This estate has not opened a fund yet.",
@@ -33,13 +35,14 @@ const MESSAGES: Record<ContractName, Record<number, string>> = {
     7: "This job has moved on, so that step is no longer possible.",
     8: "This job already has the most quotes it can hold.",
     9: "That contractor has already quoted for this job.",
-    10: "The chair and the manager cannot quote for jobs.",
+    10: "The chair and the manager cannot act as contractors.",
     11: "A vote needs quotes from at least two contractors.",
     12: "That voting period is too short or too long.",
     13: "Voting has ended.",
     14: "Voting is still open.",
     15: "This unit has already voted.",
     16: "That number is too large.",
+    17: "The reserve cannot cover this on top of the jobs already under way.",
   },
 };
 
@@ -65,7 +68,8 @@ const NESTED: Record<string, Record<number, ContractName>> = {
   "fund.balance_due": { 1: "registry", 2: "registry" },
   "works.propose": { 1: "registry" },
   "works.vote": { 2: "registry" },
-  "works.confirm_and_pay": { 1: "fund", 8: "fund", 10: "fund", 11: "fund" },
+  "works.confirm_and_pay": { 1: "fund", 8: "fund", 11: "fund" },
+  "works.open_vote": { 1: "fund" },
 };
 
 /** Turns anything a contract call throws into a readable error. */

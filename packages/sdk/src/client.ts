@@ -5,6 +5,9 @@ import type { Estate, Fund, Levy, Quote, Signer, Unit, Work } from "./types";
 
 type Args = Record<string, unknown>;
 
+/** The most job ids the works contract returns at once. */
+const PAGE = 50;
+
 /** Typed access to the three Levykeep contracts. */
 export class Levykeep {
   private readonly clients = new Map<ContractName, Promise<contract.Client>>();
@@ -48,11 +51,25 @@ export class Levykeep {
     return this.read("works", "min_voting_secs");
   }
 
-  /** Every job for one estate, newest first. Reads all jobs to find them. */
+  /** Reserve money set aside for jobs under vote or approved. */
+  committed(estateId: bigint): Promise<bigint> {
+    return this.read("works", "committed", { estate_id: estateId });
+  }
+  /** The account a unit backs as the next chair, if any. */
+  async chairVoteOf(estateId: bigint, unitId: number): Promise<string | undefined> {
+    return (await this.read<string | null>("registry", "chair_vote_of", { estate_id: estateId, unit_id: unitId })) ?? undefined;
+  }
+
+  /** Every job for one estate, newest first. */
   async worksOf(estateId: bigint): Promise<{ id: bigint; work: Work }[]> {
-    const count = Number(await this.workCount());
-    const all = await inBatches(count, async (n) => ({ id: BigInt(n), work: await this.work(BigInt(n)) }));
-    return all.filter(({ work }) => work.estate_id === estateId).reverse();
+    const ids: bigint[] = [];
+    for (;;) {
+      const page = await this.read<bigint[]>("works", "works_of", { estate_id: estateId, start: ids.length + 1, limit: PAGE });
+      ids.push(...page);
+      if (page.length < PAGE) break;
+    }
+    const works = await inBatches(ids.length, async (n) => ({ id: ids[n - 1]!, work: await this.work(ids[n - 1]!) }));
+    return works.reverse();
   }
 
   async unitsOf(estateId: bigint, count: number): Promise<{ id: number; unit: Unit }[]> {
@@ -79,6 +96,9 @@ export class Levykeep {
   }
   setManager(signer: Signer, estateId: bigint, newManager: string): Promise<void> {
     return this.write(signer, "registry", "set_manager", { estate_id: estateId, new_manager: newManager });
+  }
+  voteChair(signer: Signer, estateId: bigint, unitId: number, candidate: string): Promise<void> {
+    return this.write(signer, "registry", "vote_chair", { estate_id: estateId, unit_id: unitId, candidate });
   }
   openFund(signer: Signer, estateId: bigint, token: string, reserveBps: number): Promise<void> {
     return this.write(signer, "fund", "open_fund", { estate_id: estateId, token, reserve_bps: reserveBps });

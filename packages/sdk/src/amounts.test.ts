@@ -31,5 +31,6 @@ test("nested errors are credited to the contract that raised them", () => {
   const fail = (code: number) => new Error(`HostError: Error(Contract, #${code})`);
   expect(explain("fund", "balance_due", fail(2)).message).toBe("That unit does not exist.");
   expect(explain("fund", "open_fund", fail(2)).message).toBe("This estate already has a fund.");
+  expect(explain("works", "confirm_and_pay", fail(10)).message).toMatch(/cannot act as contractors/);
   expect(explain("works", "confirm_and_pay", fail(8)).message).toBe("The reserve does not cover that.");
 });
