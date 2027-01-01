@@ -1,0 +1,29 @@
+# Security and limits
+
+The contracts have **not been audited**. They run on testnet only.
+
+## What the contracts enforce
+
+- The reserve pays only the contractor and amount that owners voted on.
+- The manager cannot spend more than the operating balance.
+- The reserve share never goes down.
+- The list of units is fixed once sealed, so a chair cannot add votes later.
+- The chair and manager are different accounts, and neither can quote for a job.
+- The contracts cannot be upgraded. Nobody, including the authors, can change the rules of a deployed fund.
+
+## What they cannot prevent
+
+- **A dishonest unit list.** Before sealing, the chair decides which units exist and who owns them. Owners should check the list before paying.
+- **Collusion.** A manager can invite a friend to send a second, higher quote. Owners can see every quote, but the contract cannot tell whether they are genuine.
+- **Bad work.** The chair confirms completion. The contract cannot inspect a roof.
+- **Wasted operating money.** The manager can spend the operating balance freely. Payments are public, so waste can be seen but not stopped.
+- **Lost keys.** An owner, chair or manager who loses their key cannot be restored. If the chair's key is lost, no approved job can be paid.
+- **Issuer powers.** Some assets let the issuer freeze or claw back balances. That applies to money held in a fund too.
+
+## Law
+
+Rules on reserve funds differ by country, and some places require the money to sit in a bank account. Check local law before relying on this.
+
+## Report a problem
+
+Use [private vulnerability reporting](https://github.com/levykeep/levykeep-contracts/security/advisories/new) on GitHub. Please do not open a public issue.

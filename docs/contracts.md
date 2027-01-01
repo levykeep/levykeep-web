@@ -1,0 +1,79 @@
+# Contract reference
+
+Three Soroban contracts, deployed on testnet.
+
+| Contract | Address | Job |
+| --- | --- | --- |
+| Registry | `CB7QF5Q6CB5PAKBSARFSPPFDIW7WMSJDLJK3LTX5EYONKASP3DLCJSV2` | Estates, units, owners |
+| Fund | `CCHDV6ZQPQVZITQISTAATMV3YJVFFPSXFGHNX6XJVI7ASSXMVPTAHQPX` | Money |
+| Works | `CCWKX4R7NDV2FTJYUIT3SSXACIE5EJ7PMQLCKXHA2FP35OVQSEV2XFIS` | Quotes, votes, reserve payments |
+
+The fund reads the registry. The works contract reads the registry and calls the fund. Nothing calls the works contract.
+
+Amounts are `i128` in the token's smallest unit. Times are seconds.
+
+## Registry
+
+| Function | Signed by | Returns |
+| --- | --- | --- |
+| `create_estate(chair, manager, name)` | `chair` | `u64` estate id |
+| `add_unit(estate_id, label, owner)` | chair, before sealing | `u32` unit id |
+| `seal_units(estate_id)` | chair | nothing |
+| `transfer_unit(estate_id, unit_id, new_owner)` | current owner | nothing |
+| `set_manager(estate_id, new_manager)` | chair | nothing |
+| `estate(estate_id)` | nobody | `Estate` |
+| `unit(estate_id, unit_id)` | nobody | `Unit` |
+| `estate_count()` | nobody | `u64` |
+
+Names and labels are 1 to 64 bytes. The chair and manager must differ.
+
+## Fund
+
+| Function | Signed by | Returns |
+| --- | --- | --- |
+| `__constructor(admin, registry)` | deployer | nothing |
+| `set_works(works)` | admin, once | nothing |
+| `open_fund(estate_id, token, reserve_bps)` | chair | nothing |
+| `raise_reserve_share(estate_id, reserve_bps)` | chair | nothing |
+| `set_levy(estate_id, amount, period)` | chair | nothing |
+| `pay(payer, estate_id, unit_id, amount)` | `payer` | nothing |
+| `spend_operating(estate_id, to, amount, document_hash)` | manager | nothing |
+| `release_reserve(estate_id, to, amount)` | works contract | nothing |
+| `fund(estate_id)` | nobody | `Fund` |
+| `levy(estate_id)` | nobody | `Option<Levy>` |
+| `balance_due(estate_id, unit_id)` | nobody | `i128` |
+| `works()` | nobody | `Option<Address>` |
+
+The admin links the works contract once. After that the admin has no powers.
+
+## Works
+
+| Function | Signed by | Returns |
+| --- | --- | --- |
+| `__constructor(registry, fund, min_voting_secs)` | deployer | nothing |
+| `propose(proposer, estate_id, title, scope_hash)` | chair or manager | `u64` job id |
+| `add_quote(work_id, contractor, amount, document_hash)` | manager | `u32` quote id |
+| `open_vote(work_id, quote_id, voting_secs)` | manager | nothing |
+| `vote(work_id, unit_id, approve)` | unit owner | nothing |
+| `close_vote(work_id)` | nobody | nothing |
+| `confirm_and_pay(work_id)` | chair | nothing |
+| `cancel(work_id)` | chair | nothing |
+| `work(work_id)` | nobody | `Work` |
+| `quote(work_id, quote_id)` | nobody | `Quote` |
+| `vote_of(work_id, unit_id)` | nobody | `Option<bool>` |
+| `work_count()` | nobody | `u64` |
+| `min_voting_secs()` | nobody | `u64` |
+
+The testnet deployment allows votes as short as 300 seconds. The deploy script uses three days on other networks.
+
+## Events
+
+Every event has its name as the first topic and the estate id as the second.
+
+| Event | Third topic |
+| --- | --- |
+| `estate_created`, `units_sealed`, `manager_changed` | |
+| `unit_added`, `unit_transferred` | unit id |
+| `fund_opened`, `reserve_share_raised`, `levy_set`, `operating_spent`, `reserve_released` | |
+| `levy_paid` | unit id |
+| `work_proposed`, `quote_added`, `vote_opened`, `vote_cast`, `status_changed` | job id |
