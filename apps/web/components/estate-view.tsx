@@ -9,6 +9,7 @@ import { Action, AddressField, Field, text } from "./action";
 import { Activity } from "./activity";
 import { FundBar } from "./fund-bar";
 import { Job } from "./job";
+import { People } from "./people";
 
 const FUND_NOT_OPEN = 1;
 
@@ -23,13 +24,17 @@ async function loadFund(id: bigint): Promise<Fund | undefined> {
 
 async function loadEstate(id: bigint) {
   const estate = await levykeep.estate(id);
-  const [fund, levy, units, works] = await Promise.all([
+  const [fund, levy, units, works, committed] = await Promise.all([
     loadFund(id),
     levykeep.levy(id),
     levykeep.unitsOf(id, estate.unit_count),
     levykeep.worksOf(id),
+    levykeep.committed(id),
   ]);
-  const due = await Promise.all(units.map((unit) => levykeep.balanceDue(id, unit.id)));
+  const [due, backing] = await Promise.all([
+    Promise.all(units.map((unit) => levykeep.balanceDue(id, unit.id))),
+    Promise.all(units.map((unit) => levykeep.chairVoteOf(id, unit.id))),
+  ]);
   const jobs = await Promise.all(
     works.map(async ({ id: workId, work }) => ({
       id: workId,
@@ -38,7 +43,7 @@ async function loadEstate(id: bigint) {
       votes: await Promise.all(units.map((unit) => levykeep.voteOf(workId, unit.id))),
     })),
   );
-  return { estate, fund, levy, units: units.map((unit, i) => ({ ...unit, due: due[i]! })), jobs };
+  return { estate, fund, levy, committed, units: units.map((unit, i) => ({ ...unit, due: due[i]!, backs: backing[i] })), jobs };
 }
 
 export type EstateData = Awaited<ReturnType<typeof loadEstate>>;
@@ -60,7 +65,7 @@ function EstateDetail({ id }: { id: bigint }) {
     );
   }
 
-  const { estate, fund, levy, units, jobs } = data;
+  const { estate, fund, levy, committed, units, jobs } = data;
   const isChair = signer?.address === estate.chair;
   const isManager = signer?.address === estate.manager;
   const mine = units.filter(({ unit }) => unit.owner === signer?.address);
@@ -113,12 +118,18 @@ function EstateDetail({ id }: { id: bigint }) {
           <p>
             {fund.reserve_bps / 100}% of each payment goes to the reserve.{" "}
             {levy ? `Each unit owes ${formatAmount(levy.amount)} ${unit} every ${describePeriod(levy.period)}.` : "No service charge is set yet."}
+            {committed > 0n && ` ${formatAmount(committed)} ${unit} of the reserve is set aside for jobs under way.`}
           </p>
           <div className="columns">
             {isChair && (
               <Action label={levy ? "Change the charge" : "Set the charge"} pending="Saving…" quiet onDone={refresh} run={(s, f) => levykeep.setLevy(s, id, parseAmount(text(f, "amount")), BigInt(text(f, "days")) * DAY)}>
                 <Field label={`Charge per unit (${unit})`} name="amount" inputMode="decimal" placeholder="100" />
                 <Field label="Days between charges" name="days" type="number" min="1" max="366" defaultValue="30" hint={levy ? "Starts at the next due date." : undefined} />
+              </Action>
+            )}
+            {isChair && fund.reserve_bps < 10_000 && (
+              <Action label="Raise the reserve share" pending="Saving…" quiet onDone={refresh} run={(s, f) => levykeep.raiseReserveShare(s, id, Math.round(Number(text(f, "share")) * 100))}>
+                <Field label="New reserve share (%)" name="share" type="number" min={(fund.reserve_bps + 1) / 100} max="100" step="0.01" hint="Applies to future payments. It can never be lowered again." />
               </Action>
             )}
             {isManager && (
@@ -179,6 +190,8 @@ function EstateDetail({ id }: { id: bigint }) {
           </table>
         </div>
       </section>
+
+      {estate.sealed && <People id={id} estate={estate} units={units} mine={mine} isChair={isChair} onDone={refresh} />}
 
       <Activity estateId={id} version={data} />
     </>

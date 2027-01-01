@@ -25,6 +25,8 @@ function describe({ name, unitId, workId, data }: IndexedEvent): string {
     case "units_sealed": return `Unit list sealed at ${data.unit_count}`;
     case "unit_transferred": return `Unit ${unitId} transferred to ${account("to")}`;
     case "manager_changed": return `Manager changed to ${account("new_manager")}`;
+    case "chair_vote_cast": return `Unit ${unitId} backed ${account("candidate")} as chair`;
+    case "chair_changed": return `Owners elected ${account("new_chair")} as chair`;
     case "fund_opened": return `Fund opened with ${Number(data.reserve_bps) / 100}% going to the reserve`;
     case "reserve_share_raised": return `Reserve share raised to ${Number(data.reserve_bps) / 100}%`;
     case "levy_set": return `Charge set to ${amount("amount")} per unit`;

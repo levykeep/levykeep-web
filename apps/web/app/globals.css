@@ -76,6 +76,9 @@ input, select { font: inherit; width: 100%; padding: .5rem .65rem; border: 1px s
 .action { margin: .75rem 0 0; }
 .fields { display: grid; gap: .8rem; margin-bottom: .9rem; }
 .field label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: .2rem; }
+.confirm { display: flex; gap: .5rem; align-items: baseline; }
+.confirm input { width: auto; }
+.panel .action + .action { margin-top: 1.5rem; }
 .notice { padding: .6rem .8rem; border-radius: 6px; margin-block: .75rem; }
 .notice.bad { background: #fbeaea; color: var(--bad); }
 
