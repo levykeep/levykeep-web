@@ -19,4 +19,8 @@ If the contractor pulls out, choose **Cancel this job** and ask the manager to p
 
 ## Change the manager
 
-The contract lets you replace the manager at any time with `set_manager`. The website does not have a button for this yet.
+Under **Who runs this estate**, enter the new manager's account and choose **Change the manager**. It takes effect at once.
+
+## Hand over as chair
+
+You cannot appoint your successor. Owners elect the chair: ask them to back the new account on the estate page. It takes over when more than half of all units back it.

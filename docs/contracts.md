@@ -4,9 +4,9 @@ Three Soroban contracts, deployed on testnet.
 
 | Contract | Address | Job |
 | --- | --- | --- |
-| Registry | `CB7QF5Q6CB5PAKBSARFSPPFDIW7WMSJDLJK3LTX5EYONKASP3DLCJSV2` | Estates, units, owners |
-| Fund | `CCHDV6ZQPQVZITQISTAATMV3YJVFFPSXFGHNX6XJVI7ASSXMVPTAHQPX` | Money |
-| Works | `CCWKX4R7NDV2FTJYUIT3SSXACIE5EJ7PMQLCKXHA2FP35OVQSEV2XFIS` | Quotes, votes, reserve payments |
+| Registry | `CDHPQ6NSROU5P3I2X7RDRQDXOYFY3ACQFCVXASDKVOW3DV64VNV6HXUV` | Estates, units, owners |
+| Fund | `CD2WKBOV24UJMFWI5E6TC7JXQP5N3KOLGO4P7XWN6CIIK2RMDB3LBTJ7` | Money |
+| Works | `CB3TZTFJIGX4KUIEGU6EUSQPWOOEQ7TESCPI733A6G7QIPOSHDXD2JFF` | Quotes, votes, reserve payments |
 
 The fund reads the registry. The works contract reads the registry and calls the fund. Nothing calls the works contract.
 
@@ -21,6 +21,8 @@ Amounts are `i128` in the token's smallest unit. Times are seconds.
 | `seal_units(estate_id)` | chair | nothing |
 | `transfer_unit(estate_id, unit_id, new_owner)` | current owner | nothing |
 | `set_manager(estate_id, new_manager)` | chair | nothing |
+| `vote_chair(estate_id, unit_id, candidate)` | unit owner | nothing |
+| `chair_vote_of(estate_id, unit_id)` | nobody | `Option<Address>` |
 | `estate(estate_id)` | nobody | `Estate` |
 | `unit(estate_id, unit_id)` | nobody | `Unit` |
 | `estate_count()` | nobody | `u64` |
@@ -60,6 +62,9 @@ The admin links the works contract once. After that the admin has no powers.
 | `cancel(work_id)` | chair | nothing |
 | `work(work_id)` | nobody | `Work` |
 | `quote(work_id, quote_id)` | nobody | `Quote` |
+| `works_of(estate_id, start, limit)` | nobody | `Vec<u64>` job ids, 50 at most |
+| `works_count_of(estate_id)` | nobody | `u32` |
+| `committed(estate_id)` | nobody | `i128` |
 | `vote_of(work_id, unit_id)` | nobody | `Option<bool>` |
 | `work_count()` | nobody | `u64` |
 | `min_voting_secs()` | nobody | `u64` |
@@ -72,8 +77,8 @@ Every event has its name as the first topic and the estate id as the second.
 
 | Event | Third topic |
 | --- | --- |
-| `estate_created`, `units_sealed`, `manager_changed` | |
-| `unit_added`, `unit_transferred` | unit id |
+| `estate_created`, `units_sealed`, `manager_changed`, `chair_changed` | |
+| `unit_added`, `unit_transferred`, `chair_vote_cast` | unit id |
 | `fund_opened`, `reserve_share_raised`, `levy_set`, `operating_spent`, `reserve_released` | |
 | `levy_paid` | unit id |
 | `work_proposed`, `quote_added`, `vote_opened`, `vote_cast`, `status_changed` | job id |
