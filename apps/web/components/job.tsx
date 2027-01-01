@@ -1,10 +1,12 @@
 "use client";
 
-import { formatAmount, hashDocument, parseAmount, type Quote, Status, type Unit, type Work } from "@levykeep/sdk";
+import { formatAmount, parseAmount, type Quote, Status, type Unit, type Work } from "@levykeep/sdk";
 import { useState } from "react";
+import { hashField } from "@/lib/documents";
 import { describeDeadline, levykeep } from "@/lib/levykeep";
 import { useWallet } from "@/lib/wallet";
 import { Action, AddressField, Field, text } from "./action";
+import { DocumentField } from "./document-field";
 import { Account } from "./estate-view";
 
 const STATUS: Record<Status, string> = {
@@ -66,10 +68,10 @@ export function Job({ job, units, unitName, isChair, isManager, onDone }: JobPro
 
       {work.status === Status.Quoting && isManager && (
         <div className="columns">
-          <Action label="Add quote" pending="Adding…" quiet onDone={onDone} run={async (s, f) => levykeep.addQuote(s, id, text(f, "contractor"), parseAmount(text(f, "amount")), await hashDocument(text(f, "reference")))}>
+          <Action label="Add quote" pending="Adding…" quiet onDone={onDone} run={async (s, f) => levykeep.addQuote(s, id, text(f, "contractor"), parseAmount(text(f, "amount")), await hashField(f, "document"))}>
             <AddressField label="Contractor" name="contractor" />
             <Field label={`Price (${unitName})`} name="amount" inputMode="decimal" />
-            <Field label="Quote reference" name="reference" />
+            <DocumentField label="Quote" name="document" />
           </Action>
           {quotes.length >= 2 && (
             <Action label="Open the vote" pending="Opening…" onDone={onDone} run={(s, f) => levykeep.openVote(s, id, chosen, BigInt(text(f, "minutes")) * 60n)}>
