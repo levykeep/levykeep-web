@@ -2,17 +2,8 @@
 
 import { formatAmount } from "@levykeep/sdk";
 import { useEffect, useState } from "react";
+import { fetchEvents, type IndexedEvent } from "@/lib/history";
 import { explorerUrl, INDEXER_URL, shortAddress } from "@/lib/levykeep";
-
-interface IndexedEvent {
-  id: string;
-  closedAt: string;
-  txHash: string;
-  name: string;
-  workId?: number;
-  unitId?: number;
-  data: Record<string, unknown>;
-}
 
 const STATUS_NAMES = ["collecting quotes", "open for voting", "approved", "rejected", "paid", "cancelled"];
 
@@ -50,11 +41,9 @@ export function Activity({ estateId, version }: { estateId: bigint; version: unk
   useEffect(() => {
     if (!INDEXER_URL) return;
     const abort = new AbortController();
-    fetch(`${INDEXER_URL}/v1/estates/${estateId}/events`, { signal: abort.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`indexer: ${response.status}`);
-        const body = (await response.json()) as { events: IndexedEvent[] };
-        setEvents(body.events);
+    fetchEvents(estateId, "", abort.signal)
+      .then((latest) => {
+        setEvents(latest);
         setFailed(false);
       })
       .catch(() => { if (!abort.signal.aborted) setFailed(true); });
