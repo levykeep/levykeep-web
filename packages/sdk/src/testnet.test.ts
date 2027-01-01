@@ -21,6 +21,8 @@ live("reads the demo estate", { timeout: 60_000 }, async () => {
   expect(estate).toMatchObject({ name: "Palm Court (demo)", unit_count: 3, sealed: true });
   expect(fund).toMatchObject({ reserve_bps: 2500, token: TESTNET.nativeToken });
   expect(works.map(({ work }) => work.status)).toContain(Status.Paid);
+  // On job 1, units 1 and 2 said yes and unit 3 never voted.
+  expect(await Promise.all([1, 2, 3].map((unit) => levykeep.voteOf(1n, unit)))).toEqual([true, true, undefined]);
   await expect(levykeep.estate(999_999n)).rejects.toThrow("That estate does not exist.");
   await expect(levykeep.fund(999_999n)).rejects.toThrow("This estate has not opened a fund yet.");
   await expect(levykeep.balanceDue(1n, 99)).rejects.toThrow("That unit does not exist.");

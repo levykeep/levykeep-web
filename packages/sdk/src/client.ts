@@ -25,8 +25,8 @@ export class Levykeep {
   fund(estateId: bigint): Promise<Fund> {
     return this.read("fund", "fund", { estate_id: estateId });
   }
-  levy(estateId: bigint): Promise<Levy | undefined> {
-    return this.read("fund", "levy", { estate_id: estateId });
+  async levy(estateId: bigint): Promise<Levy | undefined> {
+    return (await this.read<Levy | null>("fund", "levy", { estate_id: estateId })) ?? undefined;
   }
   balanceDue(estateId: bigint, unitId: number): Promise<bigint> {
     return this.read("fund", "balance_due", { estate_id: estateId, unit_id: unitId });
@@ -37,8 +37,9 @@ export class Levykeep {
   quote(workId: bigint, quoteId: number): Promise<Quote> {
     return this.read("works", "quote", { work_id: workId, quote_id: quoteId });
   }
-  voteOf(workId: bigint, unitId: number): Promise<boolean | undefined> {
-    return this.read("works", "vote_of", { work_id: workId, unit_id: unitId });
+  /** How a unit voted, or undefined if it has not. */
+  async voteOf(workId: bigint, unitId: number): Promise<boolean | undefined> {
+    return (await this.read<boolean | null>("works", "vote_of", { work_id: workId, unit_id: unitId })) ?? undefined;
   }
   workCount(): Promise<bigint> {
     return this.read("works", "work_count");
