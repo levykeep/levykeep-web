@@ -97,6 +97,10 @@ export class Levykeep {
   addUnit(signer: Signer, estateId: bigint, label: string, owner: string): Promise<number> {
     return this.write(signer, "registry", "add_unit", { estate_id: estateId, label, owner });
   }
+  /** Sets a unit's share of the standard charge. 10,000 is the full charge. Only before sealing. */
+  setWeight(signer: Signer, estateId: bigint, unitId: number, weight: number): Promise<void> {
+    return this.write(signer, "registry", "set_weight", { estate_id: estateId, unit_id: unitId, weight });
+  }
   sealUnits(signer: Signer, estateId: bigint): Promise<void> {
     return this.write(signer, "registry", "seal_units", { estate_id: estateId });
   }

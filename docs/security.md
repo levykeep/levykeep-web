@@ -16,7 +16,7 @@ The contracts have **not been audited**. They run on testnet only.
 
 ## What they cannot prevent
 
-- **A dishonest unit list.** Before sealing, the chair decides which units exist and who owns them. Owners should check the list before paying.
+- **A dishonest unit list.** Before sealing, the chair decides which units exist, who owns them and what share of the charge each one pays. Owners should check the list before paying.
 - **Collusion.** A manager can invite a friend to send a second, higher quote. Owners can see every quote, but the contract cannot tell whether they are genuine.
 - **False documents.** A fingerprint shows that a document has not changed since it was recorded. It does not show that the document was honest.
 - **Bad work.** The chair confirms completion. The contract cannot inspect a roof.

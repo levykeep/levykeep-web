@@ -7,9 +7,10 @@ The chair represents the owners. You set the estate up and confirm that repairs 
 1. Connect an account. To practise, pick **Chair** under *Practice accounts*.
 2. Open **Set up an estate**. Enter the name and the manager's account.
 3. Add each unit with its owner's account.
-4. Check the list, then choose **Seal**. Sealing cannot be undone. No unit can be added afterwards.
-5. Open the fund and choose the reserve share. You can raise it later but not lower it.
-6. Set the charge per unit and how often it is due.
+4. If some units pay more or less than others, set their **Share of the charge**. Every other unit pays 100%.
+5. Check the list, then choose **Seal**. Sealing cannot be undone. No unit can be added and no share can be changed afterwards.
+6. Open the fund and choose the reserve share. You can raise it later but not lower it.
+7. Set the charge and how often it is due.
 
 ## Look after repairs
 

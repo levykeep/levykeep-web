@@ -13,6 +13,7 @@ function describe({ name, unitId, workId, data }: IndexedEvent): string {
   switch (name) {
     case "estate_created": return "Estate created";
     case "unit_added": return `${data.label} added`;
+    case "weight_set": return `Unit ${unitId} pays ${Number(data.weight) / 100}% of the charge`;
     case "units_sealed": return `Unit list sealed at ${data.unit_count}`;
     case "unit_transferred": return `Unit ${unitId} transferred to ${account("to")}`;
     case "recovery_requested": return `Chair asked to move unit ${unitId} to ${account("new_owner")}`;

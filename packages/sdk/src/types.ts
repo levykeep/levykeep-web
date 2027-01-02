@@ -9,6 +9,8 @@ export interface Estate {
 export interface Unit {
   label: string;
   owner: string;
+  /** Share of the standard charge this unit pays, in basis points. */
+  weight: number;
 }
 
 /** A request to move a unit whose owner has lost their key. */
