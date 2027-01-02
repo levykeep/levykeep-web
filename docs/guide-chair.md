@@ -15,7 +15,9 @@ The chair represents the owners. You set the estate up and confirm that repairs 
 
 When owners approve a job, wait until the work is finished. Then choose **Confirm the work and pay**. The contractor gets the exact amount that was voted on.
 
-If the contractor pulls out, choose **Cancel this job** and ask the manager to propose it again.
+If the quote has stages, the button names the next stage and its amount. Confirm each stage when you are satisfied with it. A deposit is the first stage, so it is paid before the work starts.
+
+If the contractor pulls out, choose **Cancel this job** and ask the manager to propose it again. Stages already paid are not returned.
 
 ## Change the manager
 

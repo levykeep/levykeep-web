@@ -44,11 +44,15 @@ export interface Work {
   yes: number;
   no: number;
   deadline: bigint;
+  /** Stages of the chosen quote paid so far. */
+  stages_paid: number;
 }
 
 export interface Quote {
   contractor: string;
   amount: bigint;
+  /** What each stage pays, in order. Adds up to `amount`. */
+  stages: bigint[];
   document_hash: Uint8Array;
 }
 

@@ -28,6 +28,7 @@ function describe({ name, unitId, workId, data }: IndexedEvent): string {
     case "quote_added": return `Job ${workId}: quote of ${amount("amount")} from ${account("contractor")}`;
     case "vote_opened": return `Job ${workId}: voting opened`;
     case "vote_cast": return `Job ${workId}: unit ${data.unit_id} voted ${data.approve ? "yes" : "no"}`;
+    case "stage_paid": return `Job ${workId}: stage ${data.stage} paid, ${amount("amount")}`;
     case "status_changed": return `Job ${workId}: ${STATUS_NAMES[Number(data.status)] ?? "updated"}`;
     default: return name.replaceAll("_", " ");
   }

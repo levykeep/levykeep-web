@@ -30,7 +30,7 @@ test("nothing to hash is refused", async () => {
 
 test("matches name every record made from the document", async () => {
   const [scope, shared, invoice] = await Promise.all(["scope", "shared", "invoice"].map((text) => hashDocument(text)));
-  const quote = (contractor: string) => ({ contractor, amount: 5n, document_hash: shared! });
+  const quote = (contractor: string) => ({ contractor, amount: 5n, stages: [5n], document_hash: shared! });
   const jobs = [
     { work: { title: "Pump", scope_hash: scope! }, quotes: [{ id: 1, quote: quote("A") }, { id: 2, quote: quote("B") }] },
     { work: { title: "Roof", scope_hash: shared! }, quotes: [] },

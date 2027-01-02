@@ -11,10 +11,10 @@ You cannot pay more than the operating balance.
 ## Get a repair approved
 
 1. Propose the job with a clear title and a scope of work. Attach the scope as a file, or type it.
-2. Add at least two quotes from different contractors. Attach each quote as you received it. Each contractor needs a Stellar account.
+2. Add at least two quotes from different contractors. Attach each quote as you received it. Each contractor needs a Stellar account. If the contractor wants a deposit or part payments, fill in **Stages**, for example `200 + 300 + 500`.
 3. Choose the quote to put to the owners and how long they have to vote.
 4. Wait for the vote. If more than half of the units say yes, the job can go ahead.
-5. Tell the chair when the work is finished. The chair releases the payment.
+5. Tell the chair when the work, or a stage of it, is finished. The chair releases the payment.
 
 ## Keep the originals
 
