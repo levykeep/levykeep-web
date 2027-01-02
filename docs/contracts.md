@@ -4,9 +4,9 @@ Three Soroban contracts, deployed on testnet.
 
 | Contract | Address | Job |
 | --- | --- | --- |
-| Registry | `CDHPQ6NSROU5P3I2X7RDRQDXOYFY3ACQFCVXASDKVOW3DV64VNV6HXUV` | Estates, units, owners |
-| Fund | `CD2WKBOV24UJMFWI5E6TC7JXQP5N3KOLGO4P7XWN6CIIK2RMDB3LBTJ7` | Money |
-| Works | `CB3TZTFJIGX4KUIEGU6EUSQPWOOEQ7TESCPI733A6G7QIPOSHDXD2JFF` | Quotes, votes, reserve payments |
+| Registry | `CDJVEF7DUAK4ACGMGDG3WSXKISA5PQYWV5BB5TLO3EGLGEGPJ3VU2BIC` | Estates, units, owners |
+| Fund | `CCSPFI527FX3SLKLWU6B2FEQB72QCSAOSEAVAJWFEEGMCS4BIQSGJ5EH` | Money |
+| Works | `CA47KIN3WPW3CYZFNIP3TCARL4KOPDLR6PGMVE7KGFDCMFWKPYRVM5CG` | Quotes, votes, reserve payments |
 
 The fund reads the registry. The works contract reads the registry and calls the fund. Nothing calls the works contract.
 
@@ -83,6 +83,10 @@ The admin links the works contract once. After that the admin has no powers.
 `stages` lists 1 to 12 amounts, and the quoted amount is their sum. `add_quote` records a single stage. `confirm_stage` takes the number of the next unpaid stage, counting from 1, so a repeated call cannot pay twice. `confirm_and_pay` only works for quotes with one stage.
 
 The testnet deployment allows votes as short as 300 seconds. The deploy script uses three days on other networks.
+
+## Calls that collide
+
+`create_estate` and `propose` take the next free number from a shared counter. If two people call the same one within a few seconds, both transactions can be prepared for the same number, and the later one fails. Nothing is saved or paid apart from the network fee. Send it again.
 
 ## Events
 

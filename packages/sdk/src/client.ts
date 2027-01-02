@@ -1,9 +1,12 @@
 import { contract } from "@stellar/stellar-sdk";
 import type { LevykeepConfig } from "./config";
-import { type ContractName, explain } from "./errors";
+import { type ContractName, explain, LevykeepError } from "./errors";
 import type { Estate, Fund, Levy, Quote, Recovery, Signer, Unit, Work } from "./types";
 
 type Args = Record<string, unknown>;
+
+/** Shown when a transaction fails on the network although it worked when simulated. */
+export const OVERTAKEN = "Something else changed at the same moment, so this did not go through. Nothing was saved. Try again.";
 
 /** The most job ids the works contract returns at once. */
 const PAGE = 50;
@@ -206,6 +209,8 @@ export class Levykeep {
       keepErrorCodes(tx);
       unwrap(tx.result);
       const sent = await tx.signAndSend();
+      // It worked when simulated, so another transaction got in between.
+      if (sent.getTransactionResponse?.status === "FAILED") throw new LevykeepError(OVERTAKEN);
       return unwrap<T>(sent.result);
     } catch (cause) {
       throw explain(name, method, cause);
