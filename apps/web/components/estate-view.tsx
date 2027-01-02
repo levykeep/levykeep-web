@@ -105,7 +105,6 @@ function EstateDetail({ id }: { id: bigint }) {
                 <Field label="Unit name" name="label" maxLength={64} placeholder="Flat 1" />
                 <AddressField label="Owner’s account" name="owner" />
               </Action>
-              {units.length > 0 && <Action label={`Seal ${units.length} unit${units.length === 1 ? "" : "s"}`} pending="Sealing…" quiet onDone={refresh} run={(s) => levykeep.sealUnits(s, id)} />}
               {units.length > 0 && (
                 <Action label="Save share" pending="Saving…" quiet onDone={refresh} run={(s, f) => levykeep.setWeight(s, id, Number(text(f, "unit")), Math.round(Number(text(f, "share")) * 100))}>
                   <div className="field">
@@ -117,6 +116,7 @@ function EstateDetail({ id }: { id: bigint }) {
                   <Field label="Share of the charge (%)" name="share" type="number" min="0.01" max="10000" step="0.01" placeholder="150" hint="Every unit pays 100% unless you change it, for example by floor area. Shares are fixed once you seal the list. Each unit still has one vote." />
                 </Action>
               )}
+              {units.length > 0 && <Action label={`Seal ${units.length} unit${units.length === 1 ? "" : "s"}`} pending="Sealing…" quiet onDone={refresh} run={(s) => levykeep.sealUnits(s, id)} />}
             </div>
           )}
         </section>
