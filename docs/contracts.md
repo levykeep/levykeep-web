@@ -19,6 +19,7 @@ Amounts are `i128` in the token's smallest unit. Times are seconds.
 | `__constructor(recovery_secs)` | deployer | nothing |
 | `create_estate(chair, manager, name)` | `chair` | `u64` estate id |
 | `add_unit(estate_id, label, owner)` | chair, before sealing | `u32` unit id |
+| `set_weight(estate_id, unit_id, weight)` | chair, before sealing | nothing |
 | `seal_units(estate_id)` | chair | nothing |
 | `transfer_unit(estate_id, unit_id, new_owner)` | current owner | nothing |
 | `request_recovery(estate_id, unit_id, new_owner)` | chair | nothing |
@@ -33,7 +34,7 @@ Amounts are `i128` in the token's smallest unit. Times are seconds.
 | `unit(estate_id, unit_id)` | nobody | `Unit` |
 | `estate_count()` | nobody | `u64` |
 
-Names and labels are 1 to 64 bytes. The chair and manager must differ.
+Names and labels are 1 to 64 bytes. The chair and manager must differ. A weight is a share of the standard charge in basis points, 10,000 unless set.
 
 An estate has at most one recovery under way. `transfer_unit` stops a recovery of the same unit. The deploy script sets the wait to 300 seconds on testnet and 30 days on other networks.
 
@@ -92,7 +93,7 @@ Every event has its name as the first topic and the estate id as the second.
 | Event | Third topic |
 | --- | --- |
 | `estate_created`, `units_sealed`, `manager_changed`, `chair_changed` | |
-| `unit_added`, `unit_transferred`, `recovery_requested`, `recovery_stopped`, `unit_recovered`, `chair_vote_cast` | unit id |
+| `unit_added`, `weight_set`, `unit_transferred`, `recovery_requested`, `recovery_stopped`, `unit_recovered`, `chair_vote_cast` | unit id |
 | `fund_opened`, `reserve_share_raised`, `levy_set`, `operating_spent`, `reserve_released` | |
 | `levy_paid` | unit id |
 | `work_proposed`, `quote_added`, `vote_opened`, `vote_cast`, `stage_paid`, `status_changed` | job id |

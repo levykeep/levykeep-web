@@ -16,6 +16,7 @@ const MESSAGES: Record<ContractName, Record<number, string>> = {
     12: "There is no recovery under way.",
     13: "The waiting period is not over yet.",
     14: "Only the unit’s owner or the chair can stop a recovery.",
+    15: "The share must be between 0.01% and 10,000%.",
   },
   fund: {
     1: "This estate has not opened a fund yet.",
