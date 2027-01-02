@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatAmount, hashDocument, parseAmount } from "./amounts";
+import { formatAmount, hashDocument, parseAmount, parseStages } from "./amounts";
 import { explain, LevykeepError } from "./errors";
 
 test("amounts survive a round trip", () => {
@@ -33,4 +33,13 @@ test("nested errors are credited to the contract that raised them", () => {
   expect(explain("fund", "open_fund", fail(2)).message).toBe("This estate already has a fund.");
   expect(explain("works", "confirm_and_pay", fail(10)).message).toMatch(/cannot act as contractors/);
   expect(explain("works", "confirm_and_pay", fail(8)).message).toBe("The reserve does not cover that.");
+});
+
+test("stages must add up to the price", () => {
+  expect(parseStages("", 50_000_000n)).toEqual([50_000_000n]);
+  expect(parseStages("2 + 3", 50_000_000n)).toEqual([20_000_000n, 30_000_000n]);
+  expect(parseStages("2.50+2.5", 50_000_000n)).toEqual([25_000_000n, 25_000_000n]);
+  expect(() => parseStages("2 + 4", 50_000_000n)).toThrow("The stages add up to 6, but the price is 5.");
+  expect(() => parseStages("2, 3", 50_000_000n)).toThrow("Enter an amount");
+  expect(() => parseStages("5 +", 50_000_000n)).toThrow("Enter an amount");
 });

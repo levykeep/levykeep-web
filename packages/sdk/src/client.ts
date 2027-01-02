@@ -121,6 +121,10 @@ export class Levykeep {
   addQuote(signer: Signer, workId: bigint, contractor: string, amount: bigint, documentHash: Uint8Array): Promise<number> {
     return this.write(signer, "works", "add_quote", { work_id: workId, contractor, amount, document_hash: documentHash });
   }
+  /** A quote paid in parts. Its amount is the sum of the stages. */
+  addStagedQuote(signer: Signer, workId: bigint, contractor: string, stages: bigint[], documentHash: Uint8Array): Promise<number> {
+    return this.write(signer, "works", "add_staged_quote", { work_id: workId, contractor, stages, document_hash: documentHash });
+  }
   openVote(signer: Signer, workId: bigint, quoteId: number, votingSecs: bigint): Promise<void> {
     return this.write(signer, "works", "open_vote", { work_id: workId, quote_id: quoteId, voting_secs: votingSecs });
   }
@@ -132,6 +136,10 @@ export class Levykeep {
   }
   confirmAndPay(signer: Signer, workId: bigint): Promise<void> {
     return this.write(signer, "works", "confirm_and_pay", { work_id: workId });
+  }
+  /** Pays one stage. Stages count from 1 and are paid in order. */
+  confirmStage(signer: Signer, workId: bigint, stage: number): Promise<void> {
+    return this.write(signer, "works", "confirm_stage", { work_id: workId, stage });
   }
   cancel(signer: Signer, workId: bigint): Promise<void> {
     return this.write(signer, "works", "cancel", { work_id: workId });
@@ -181,8 +189,8 @@ export class Levykeep {
 }
 
 /**
- * The Stellar SDK swaps contract error codes for doc comments, and ours have
- * none. Without the swap the original error, code included, is thrown instead.
+ * The Stellar SDK swaps contract error codes for doc comments, which are written
+ * for developers. Without the swap the original error, code included, is thrown.
  */
 function keepErrorCodes(tx: contract.AssembledTransaction<unknown>): void {
   tx.options.errorTypes = undefined;

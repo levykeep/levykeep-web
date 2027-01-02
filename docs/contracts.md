@@ -55,10 +55,12 @@ The admin links the works contract once. After that the admin has no powers.
 | `__constructor(registry, fund, min_voting_secs)` | deployer | nothing |
 | `propose(proposer, estate_id, title, scope_hash)` | chair or manager | `u64` job id |
 | `add_quote(work_id, contractor, amount, document_hash)` | manager | `u32` quote id |
+| `add_staged_quote(work_id, contractor, stages, document_hash)` | manager | `u32` quote id |
 | `open_vote(work_id, quote_id, voting_secs)` | manager | nothing |
 | `vote(work_id, unit_id, approve)` | unit owner | nothing |
 | `close_vote(work_id)` | nobody | nothing |
 | `confirm_and_pay(work_id)` | chair | nothing |
+| `confirm_stage(work_id, stage)` | chair | nothing |
 | `cancel(work_id)` | chair | nothing |
 | `work(work_id)` | nobody | `Work` |
 | `quote(work_id, quote_id)` | nobody | `Quote` |
@@ -69,9 +71,13 @@ The admin links the works contract once. After that the admin has no powers.
 | `work_count()` | nobody | `u64` |
 | `min_voting_secs()` | nobody | `u64` |
 
+`stages` lists 1 to 12 amounts, and the quoted amount is their sum. `add_quote` records a single stage. `confirm_stage` takes the number of the next unpaid stage, counting from 1, so a repeated call cannot pay twice. `confirm_and_pay` only works for quotes with one stage.
+
 The testnet deployment allows votes as short as 300 seconds. The deploy script uses three days on other networks.
 
 ## Events
+
+`stage_paid` is sent only for quotes with more than one stage.
 
 Every event has its name as the first topic and the estate id as the second.
 
@@ -81,4 +87,4 @@ Every event has its name as the first topic and the estate id as the second.
 | `unit_added`, `unit_transferred`, `chair_vote_cast` | unit id |
 | `fund_opened`, `reserve_share_raised`, `levy_set`, `operating_spent`, `reserve_released` | |
 | `levy_paid` | unit id |
-| `work_proposed`, `quote_added`, `vote_opened`, `vote_cast`, `status_changed` | job id |
+| `work_proposed`, `quote_added`, `vote_opened`, `vote_cast`, `stage_paid`, `status_changed` | job id |

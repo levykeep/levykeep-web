@@ -94,6 +94,8 @@ input, select, textarea { font: inherit; width: 100%; padding: .5rem .65rem; bor
 .status.s3, .status.s5 { color: var(--bad); }
 .quotes { list-style: none; padding: 0; margin: .5rem 0 1rem; }
 .quotes li { padding: .45rem 0; border-top: 1px solid var(--line); }
+.stages { margin: .3rem 0 0; padding-left: 1.4rem; font-size: .9rem; }
+.stages li { padding: .1rem 0; border: 0; }
 .tag { display: inline-block; margin-left: .6rem; font-size: .8rem; font-weight: 650; color: var(--reserve); }
 .votes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: .4rem; }
 .votes i { width: 1.6rem; height: .7rem; border-radius: 3px; background: var(--line); }
