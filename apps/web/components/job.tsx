@@ -1,9 +1,9 @@
 "use client";
 
-import { formatAmount, parseAmount, type Quote, Status, type Unit, type Work } from "@levykeep/sdk";
+import { formatAmount, parseAmount, parseStages, type Quote, Status, type Unit, type Work } from "@levykeep/sdk";
 import { useState } from "react";
 import { hashField } from "@/lib/documents";
-import { describeDeadline, levykeep } from "@/lib/levykeep";
+import { describeDeadline, formatDeadline, levykeep } from "@/lib/levykeep";
 import { useWallet } from "@/lib/wallet";
 import { Action, AddressField, Field, text } from "./action";
 import { DocumentField } from "./document-field";
@@ -32,8 +32,11 @@ export function Job({ job, units, unitName, isChair, isManager, onDone }: JobPro
   const [chosen, setChosen] = useState(1);
   const { id, work, quotes, votes } = job;
   const needed = Math.floor(units.length / 2) + 1;
+  const deadline = formatDeadline(work.deadline);
   const ended = Number(work.deadline) * 1000 <= Date.now();
   const ballots = units.filter(({ unit }, i) => unit.owner === signer?.address && votes[i] === undefined);
+  const stages = quotes.find((quote) => quote.id === work.chosen_quote)?.quote.stages ?? [];
+  const nextStage = work.stages_paid + 1;
   const live = [Status.Quoting, Status.Voting, Status.Approved].includes(work.status);
 
   return (
@@ -49,6 +52,16 @@ export function Job({ job, units, unitName, isChair, isManager, onDone }: JobPro
             <li key={quoteId} className={quoteId === work.chosen_quote ? "chosen" : undefined}>
               <strong>{formatAmount(quote.amount)} {unitName}</strong> from <Account address={quote.contractor} />
               {quoteId === work.chosen_quote && <span className="tag">Put to the vote</span>}
+              {quote.stages.length > 1 && (
+                <ol className="stages" aria-label="Stages">
+                  {quote.stages.map((amount, i) => (
+                    <li key={i}>
+                      {formatAmount(amount)} {unitName}
+                      {quoteId === work.chosen_quote && i < work.stages_paid && <span className="tag">Paid</span>}
+                    </li>
+                  ))}
+                </ol>
+              )}
             </li>
           ))}
         </ul>
@@ -61,16 +74,19 @@ export function Job({ job, units, unitName, isChair, isManager, onDone }: JobPro
           </div>
           <p>
             {work.yes} yes, {work.no} no. {needed} yes vote{needed === 1 ? "" : "s"} needed.
-            {work.status === Status.Voting && ` ${describeDeadline(work.deadline)}.`}
+            {work.status === Status.Voting && (
+              <> {describeDeadline(work.deadline)}: <time dateTime={deadline.iso}>{deadline.text}</time>.</>
+            )}
           </p>
         </div>
       )}
 
       {work.status === Status.Quoting && isManager && (
         <div className="columns">
-          <Action label="Add quote" pending="Adding…" quiet onDone={onDone} run={async (s, f) => levykeep.addQuote(s, id, text(f, "contractor"), parseAmount(text(f, "amount")), await hashField(f, "document"))}>
+          <Action label="Add quote" pending="Adding…" quiet onDone={onDone} run={async (s, f) => levykeep.addStagedQuote(s, id, text(f, "contractor"), parseStages(text(f, "stages"), parseAmount(text(f, "amount"))), await hashField(f, "document"))}>
             <AddressField label="Contractor" name="contractor" />
             <Field label={`Price (${unitName})`} name="amount" inputMode="decimal" />
+            <Field label="Stages (optional)" name="stages" required={false} placeholder="200 + 300 + 500" hint="Leave empty to pay once, when the job is done. Otherwise enter what each stage pays, adding up to the price." />
             <DocumentField label="Quote" name="document" />
           </Action>
           {quotes.length >= 2 && (
@@ -95,8 +111,10 @@ export function Job({ job, units, unitName, isChair, isManager, onDone }: JobPro
         </div>
       ))}
       {work.status === Status.Voting && ended && <Action label="Close the vote" pending="Closing…" onDone={onDone} run={(s) => levykeep.closeVote(s, id)} />}
-      {work.status === Status.Approved && isChair && <Action label="Confirm the work and pay" pending="Paying…" onDone={onDone} run={(s) => levykeep.confirmAndPay(s, id)} />}
-      {live && isChair && <Action label="Cancel this job" pending="Cancelling…" quiet onDone={onDone} run={(s) => levykeep.cancel(s, id)} />}
+      {work.status === Status.Approved && isChair && (stages.length > 1
+        ? <Action key={nextStage} label={`Confirm stage ${nextStage} and pay ${formatAmount(stages[work.stages_paid] ?? 0n)} ${unitName}`} pending="Paying…" onDone={onDone} run={(s) => levykeep.confirmStage(s, id, nextStage)} />
+        : <Action label="Confirm the work and pay" pending="Paying…" onDone={onDone} run={(s) => levykeep.confirmAndPay(s, id)} />)}
+      {live && isChair && <Action label={work.stages_paid > 0 ? "Cancel the remaining stages" : "Cancel this job"} pending="Cancelling…" quiet onDone={onDone} run={(s) => levykeep.cancel(s, id)} />}
     </article>
   );
 }

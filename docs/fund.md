@@ -25,7 +25,23 @@ When a payment does not divide evenly, the reserve share is rounded up.
 
 ## The service charge
 
-Every unit in an estate owes the same amount each period. The first charge is due as soon as the chair sets it, and again every period after that.
+The chair sets one standard charge for the estate. Every unit owes all of it each period, unless the chair gave the unit a different share before sealing. The first charge is due as soon as the chair sets it, and again every period after that.
+
+### Units that pay more or less
+
+Many estates charge by floor area. Before sealing, the chair can set a unit's share of the charge. With a standard charge of 100 XLM:
+
+| Unit | Share | Owes each period |
+| --- | --- | --- |
+| Studio | 50% | 50 |
+| Flat | 100% | 100 |
+| Penthouse | 250% | 250 |
+
+Shares are fixed when the estate is sealed, so no owner can be singled out later. A share changes what a unit pays, not its vote: every unit has one.
+
+Shares are stored in basis points, from 1 (0.01%) to 1,000,000 (10,000%). When a share does not divide evenly, the unit's total is rounded up. This happens once, on everything charged so far, so the difference is always less than the token's smallest unit and does not grow over time.
+
+### Balances
 
 A unit's balance is everything charged so far minus everything paid. A negative balance means the unit has paid ahead.
 

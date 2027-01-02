@@ -9,6 +9,18 @@ export function parseAmount(text: string): bigint {
   return BigInt(match[1]!) * UNIT + BigInt((match[2] ?? "").padEnd(DECIMALS, "0"));
 }
 
+/**
+ * "200 + 300" becomes one amount per stage. They must add up to `total`. An
+ * empty text means a single stage that pays everything.
+ */
+export function parseStages(text: string, total: bigint): bigint[] {
+  if (text.trim() === "") return [total];
+  const stages = text.split("+").map(parseAmount);
+  const sum = stages.reduce((a, b) => a + b, 0n);
+  if (sum !== total) throw new Error(`The stages add up to ${formatAmount(sum)}, but the price is ${formatAmount(total)}.`);
+  return stages;
+}
+
 /** 125000000n becomes "12.50". Keeps extra decimals only when they matter. */
 export function formatAmount(value: bigint): string {
   const sign = value < 0n ? "-" : "";

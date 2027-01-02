@@ -13,7 +13,10 @@ import { DocumentField } from "./document-field";
 import { FundBar } from "./fund-bar";
 import { Job } from "./job";
 import { People } from "./people";
+import { RecoveryPanel } from "./recovery";
 
+/** The weight of a unit that pays the standard charge. */
+const FULL_WEIGHT = 10_000;
 const FUND_NOT_OPEN = 1;
 
 async function loadFund(id: bigint): Promise<Fund | undefined> {
@@ -27,12 +30,14 @@ async function loadFund(id: bigint): Promise<Fund | undefined> {
 
 async function loadEstate(id: bigint) {
   const estate = await levykeep.estate(id);
-  const [fund, levy, units, works, committed] = await Promise.all([
+  const [fund, levy, units, works, committed, recovery, recoverySecs] = await Promise.all([
     loadFund(id),
     levykeep.levy(id),
     levykeep.unitsOf(id, estate.unit_count),
     levykeep.worksOf(id),
     levykeep.committed(id),
+    levykeep.recoveryOf(id),
+    levykeep.recoverySecs(),
   ]);
   const [due, backing] = await Promise.all([
     Promise.all(units.map((unit) => levykeep.balanceDue(id, unit.id))),
@@ -46,7 +51,7 @@ async function loadEstate(id: bigint) {
       votes: await Promise.all(units.map((unit) => levykeep.voteOf(workId, unit.id))),
     })),
   );
-  return { estate, fund, levy, committed, units: units.map((unit, i) => ({ ...unit, due: due[i]!, backs: backing[i] })), jobs };
+  return { estate, fund, levy, committed, recovery, recoverySecs, units: units.map((unit, i) => ({ ...unit, due: due[i]!, backs: backing[i] })), jobs };
 }
 
 export type EstateData = Awaited<ReturnType<typeof loadEstate>>;
@@ -68,12 +73,13 @@ function EstateDetail({ id }: { id: bigint }) {
     );
   }
 
-  const { estate, fund, levy, committed, units, jobs } = data;
+  const { estate, fund, levy, committed, recovery, recoverySecs, units, jobs } = data;
   const isChair = signer?.address === estate.chair;
   const isManager = signer?.address === estate.manager;
   const mine = units.filter(({ unit }) => unit.owner === signer?.address);
   const roles = [isChair && "the chair", isManager && "the manager", mine.length > 0 && `the owner of ${mine.map(({ unit }) => unit.label).join(", ")}`].filter(Boolean);
   const unit = fund ? tokenName(fund.token) : "";
+  const weighted = units.some((entry) => entry.unit.weight !== FULL_WEIGHT);
 
   return (
     <>
@@ -85,17 +91,31 @@ function EstateDetail({ id }: { id: bigint }) {
         {signer && <p className="you">{roles.length > 0 ? `You are ${roles.join(" and ")}.` : "You have no role in this estate, but anyone can read it."}</p>}
       </div>
       {error && <p className="notice bad" role="alert">{error}</p>}
+      {recovery && mine.some((unit) => unit.id === recovery.unit_id) && (
+        <p className="notice bad" role="alert">Someone has asked to move your unit to another account. If you did not agree to this, stop it under <a href="#recovery">Recover a unit</a>.</p>
+      )}
 
       {!estate.sealed && (
         <section className="panel">
           <h2>Units are still being added</h2>
-          <p>Sealing fixes the list for good, so nobody can add units later to win a vote. The fund opens after that.</p>
+          <p>Sealing fixes the list and each unit’s share of the charge for good, so nobody can add units later to win a vote. The fund opens after that.</p>
           {isChair && (
             <div className="columns">
               <Action label="Add unit" pending="Adding…" onDone={refresh} run={(s, f) => levykeep.addUnit(s, id, text(f, "label"), text(f, "owner"))}>
                 <Field label="Unit name" name="label" maxLength={64} placeholder="Flat 1" />
                 <AddressField label="Owner’s account" name="owner" />
               </Action>
+              {units.length > 0 && (
+                <Action label="Save share" pending="Saving…" quiet onDone={refresh} run={(s, f) => levykeep.setWeight(s, id, Number(text(f, "unit")), Math.round(Number(text(f, "share")) * 100))}>
+                  <div className="field">
+                    <label htmlFor="share-unit">Unit that pays more or less</label>
+                    <select id="share-unit" name="unit">
+                      {units.map((entry) => <option key={entry.id} value={entry.id}>{entry.unit.label}</option>)}
+                    </select>
+                  </div>
+                  <Field label="Share of the charge (%)" name="share" type="number" min="0.01" max="10000" step="0.01" placeholder="150" hint="Every unit pays 100% unless you change it, for example by floor area. Shares are fixed once you seal the list. Each unit still has one vote." />
+                </Action>
+              )}
               {units.length > 0 && <Action label={`Seal ${units.length} unit${units.length === 1 ? "" : "s"}`} pending="Sealing…" quiet onDone={refresh} run={(s) => levykeep.sealUnits(s, id)} />}
             </div>
           )}
@@ -120,13 +140,14 @@ function EstateDetail({ id }: { id: bigint }) {
           <FundBar fund={fund} />
           <p>
             {fund.reserve_bps / 100}% of each payment goes to the reserve.{" "}
-            {levy ? `Each unit owes ${formatAmount(levy.amount)} ${unit} every ${describePeriod(levy.period)}.` : "No service charge is set yet."}
+            {levy ? `${weighted ? "The full charge is" : "Each unit owes"} ${formatAmount(levy.amount)} ${unit} every ${describePeriod(levy.period)}.` : "No service charge is set yet."}
+            {levy && weighted && " Each unit pays the share shown in the list below."}
             {committed > 0n && ` ${formatAmount(committed)} ${unit} of the reserve is set aside for jobs under way.`}
           </p>
           <div className="columns">
             {isChair && (
               <Action label={levy ? "Change the charge" : "Set the charge"} pending="Saving…" quiet onDone={refresh} run={(s, f) => levykeep.setLevy(s, id, parseAmount(text(f, "amount")), BigInt(text(f, "days")) * DAY)}>
-                <Field label={`Charge per unit (${unit})`} name="amount" inputMode="decimal" placeholder="100" />
+                <Field label={weighted ? `Full charge (${unit})` : `Charge per unit (${unit})`} name="amount" inputMode="decimal" placeholder="100" hint={weighted ? "What a unit with a 100% share pays." : undefined} />
                 <Field label="Days between charges" name="days" type="number" min="1" max="366" defaultValue="30" hint={levy ? "Starts at the next due date." : undefined} />
               </Action>
             )}
@@ -175,12 +196,13 @@ function EstateDetail({ id }: { id: bigint }) {
         <h2>Units</h2>
         <div className="scroll">
           <table>
-            <thead><tr><th>Unit</th><th>Owner</th><th className="num">Balance</th>{fund && signer && <th>Pay</th>}</tr></thead>
+            <thead><tr><th>Unit</th><th>Owner</th>{weighted && <th className="num">Share of charge</th>}<th className="num">Balance</th>{fund && signer && <th>Pay</th>}</tr></thead>
             <tbody>
               {units.map(({ id: unitId, unit: home, due }) => (
                 <tr key={unitId}>
                   <td>{home.label}</td>
                   <td><Account address={home.owner} /></td>
+                  {weighted && <td className="num">{home.weight / 100}%</td>}
                   <td className="num">{due > 0n ? `Owes ${formatAmount(due)}` : due < 0n ? `${formatAmount(-due)} ahead` : "Paid up"}</td>
                   {fund && signer && (
                     <td>
@@ -197,6 +219,8 @@ function EstateDetail({ id }: { id: bigint }) {
       </section>
 
       {estate.sealed && <People id={id} estate={estate} units={units} mine={mine} isChair={isChair} onDone={refresh} />}
+
+      {estate.sealed && <RecoveryPanel id={id} recovery={recovery} waitSecs={recoverySecs} units={units} isChair={isChair} onDone={refresh} />}
 
       <Activity estateId={id} version={data} />
     </>

@@ -35,4 +35,16 @@ You can switch your vote until then. After a change, all votes are cleared.
 
 Under **Sell or hand over a unit**, enter the new owner's account, tick the box and choose **Transfer**. Check the account first. Only the new owner can send the unit back.
 
-If you lose the key to your account, nobody can move the unit for you. Recovery is an open problem. See [Security and limits](security.md).
+## If you lose your key
+
+1. Create a new account and give its address to the chair, who should check in person that it is you.
+2. The chair asks to move your unit. This starts a waiting period of 30 days, or five minutes on testnet.
+3. When it is over, connect the new account, open your estate and choose **Take over**.
+
+Your unit keeps its balance and its votes. A vote already cast for the unit still counts.
+
+## If someone asks to move your unit
+
+Open your estate from time to time, at least once a month. If someone has asked to move your unit, a warning appears at the top of the page when you connect your account. Choose **Stop this recovery** if you did not agree to it. You can stop it until the moment it completes.
+
+If the chair keeps asking without good reason, elect a new one.

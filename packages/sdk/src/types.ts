@@ -9,6 +9,16 @@ export interface Estate {
 export interface Unit {
   label: string;
   owner: string;
+  /** Share of the standard charge this unit pays, in basis points. */
+  weight: number;
+}
+
+/** A request to move a unit whose owner has lost their key. */
+export interface Recovery {
+  unit_id: number;
+  new_owner: string;
+  /** The new owner can complete the recovery from this time on, in seconds. */
+  ready_at: bigint;
 }
 
 export interface Fund {
@@ -44,11 +54,15 @@ export interface Work {
   yes: number;
   no: number;
   deadline: bigint;
+  /** Stages of the chosen quote paid so far. */
+  stages_paid: number;
 }
 
 export interface Quote {
   contractor: string;
   amount: bigint;
+  /** What each stage pays, in order. Adds up to `amount`. */
+  stages: bigint[];
   document_hash: Uint8Array;
 }
 

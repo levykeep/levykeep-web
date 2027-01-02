@@ -1,9 +1,12 @@
 import { contract } from "@stellar/stellar-sdk";
 import type { LevykeepConfig } from "./config";
-import { type ContractName, explain } from "./errors";
-import type { Estate, Fund, Levy, Quote, Signer, Unit, Work } from "./types";
+import { type ContractName, explain, LevykeepError } from "./errors";
+import type { Estate, Fund, Levy, Quote, Recovery, Signer, Unit, Work } from "./types";
 
 type Args = Record<string, unknown>;
+
+/** Shown when a transaction fails on the network although it worked when simulated. */
+export const OVERTAKEN = "Something else changed at the same moment, so this did not go through. Nothing was saved. Try again.";
 
 /** The most job ids the works contract returns at once. */
 const PAGE = 50;
@@ -60,6 +63,15 @@ export class Levykeep {
     return (await this.read<string | null>("registry", "chair_vote_of", { estate_id: estateId, unit_id: unitId })) ?? undefined;
   }
 
+  /** The recovery under way in an estate, if any. */
+  async recoveryOf(estateId: bigint): Promise<Recovery | undefined> {
+    return (await this.read<Recovery | null>("registry", "recovery_of", { estate_id: estateId })) ?? undefined;
+  }
+  /** How long an owner has to stop a recovery. */
+  recoverySecs(): Promise<bigint> {
+    return this.read("registry", "recovery_secs");
+  }
+
   /** Every job for one estate, newest first. */
   async worksOf(estateId: bigint): Promise<{ id: bigint; work: Work }[]> {
     const ids: bigint[] = [];
@@ -88,11 +100,27 @@ export class Levykeep {
   addUnit(signer: Signer, estateId: bigint, label: string, owner: string): Promise<number> {
     return this.write(signer, "registry", "add_unit", { estate_id: estateId, label, owner });
   }
+  /** Sets a unit's share of the standard charge. 10,000 is the full charge. Only before sealing. */
+  setWeight(signer: Signer, estateId: bigint, unitId: number, weight: number): Promise<void> {
+    return this.write(signer, "registry", "set_weight", { estate_id: estateId, unit_id: unitId, weight });
+  }
   sealUnits(signer: Signer, estateId: bigint): Promise<void> {
     return this.write(signer, "registry", "seal_units", { estate_id: estateId });
   }
   transferUnit(signer: Signer, estateId: bigint, unitId: number, newOwner: string): Promise<void> {
     return this.write(signer, "registry", "transfer_unit", { estate_id: estateId, unit_id: unitId, new_owner: newOwner });
+  }
+  /** Starts the waiting period to move a unit whose owner lost their key. Signed by the chair. */
+  requestRecovery(signer: Signer, estateId: bigint, unitId: number, newOwner: string): Promise<void> {
+    return this.write(signer, "registry", "request_recovery", { estate_id: estateId, unit_id: unitId, new_owner: newOwner });
+  }
+  /** Signed by the unit's owner or the chair. */
+  stopRecovery(signer: Signer, estateId: bigint): Promise<void> {
+    return this.write(signer, "registry", "stop_recovery", { estate_id: estateId, caller: signer.address });
+  }
+  /** Signed by the new owner, once the waiting period is over. */
+  completeRecovery(signer: Signer, estateId: bigint): Promise<void> {
+    return this.write(signer, "registry", "complete_recovery", { estate_id: estateId });
   }
   setManager(signer: Signer, estateId: bigint, newManager: string): Promise<void> {
     return this.write(signer, "registry", "set_manager", { estate_id: estateId, new_manager: newManager });
@@ -121,6 +149,10 @@ export class Levykeep {
   addQuote(signer: Signer, workId: bigint, contractor: string, amount: bigint, documentHash: Uint8Array): Promise<number> {
     return this.write(signer, "works", "add_quote", { work_id: workId, contractor, amount, document_hash: documentHash });
   }
+  /** A quote paid in parts. Its amount is the sum of the stages. */
+  addStagedQuote(signer: Signer, workId: bigint, contractor: string, stages: bigint[], documentHash: Uint8Array): Promise<number> {
+    return this.write(signer, "works", "add_staged_quote", { work_id: workId, contractor, stages, document_hash: documentHash });
+  }
   openVote(signer: Signer, workId: bigint, quoteId: number, votingSecs: bigint): Promise<void> {
     return this.write(signer, "works", "open_vote", { work_id: workId, quote_id: quoteId, voting_secs: votingSecs });
   }
@@ -132,6 +164,10 @@ export class Levykeep {
   }
   confirmAndPay(signer: Signer, workId: bigint): Promise<void> {
     return this.write(signer, "works", "confirm_and_pay", { work_id: workId });
+  }
+  /** Pays one stage. Stages count from 1 and are paid in order. */
+  confirmStage(signer: Signer, workId: bigint, stage: number): Promise<void> {
+    return this.write(signer, "works", "confirm_stage", { work_id: workId, stage });
   }
   cancel(signer: Signer, workId: bigint): Promise<void> {
     return this.write(signer, "works", "cancel", { work_id: workId });
@@ -173,6 +209,8 @@ export class Levykeep {
       keepErrorCodes(tx);
       unwrap(tx.result);
       const sent = await tx.signAndSend();
+      // It worked when simulated, so another transaction got in between.
+      if (sent.getTransactionResponse?.status === "FAILED") throw new LevykeepError(OVERTAKEN);
       return unwrap<T>(sent.result);
     } catch (cause) {
       throw explain(name, method, cause);
@@ -181,8 +219,8 @@ export class Levykeep {
 }
 
 /**
- * The Stellar SDK swaps contract error codes for doc comments, and ours have
- * none. Without the swap the original error, code included, is thrown instead.
+ * The Stellar SDK swaps contract error codes for doc comments, which are written
+ * for developers. Without the swap the original error, code included, is thrown.
  */
 function keepErrorCodes(tx: contract.AssembledTransaction<unknown>): void {
   tx.options.errorTypes = undefined;

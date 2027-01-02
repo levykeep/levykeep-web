@@ -11,6 +11,12 @@ const MESSAGES: Record<ContractName, Record<number, string>> = {
     7: "That number is too large.",
     8: "Seal the estate before electing a chair.",
     9: "That account is already the chair.",
+    10: "That account already owns this unit.",
+    11: "This estate already has a recovery under way. Finish or stop it first.",
+    12: "There is no recovery under way.",
+    13: "The waiting period is not over yet.",
+    14: "Only the unit’s owner or the chair can stop a recovery.",
+    15: "The share must be between 0.01% and 10,000%.",
   },
   fund: {
     1: "This estate has not opened a fund yet.",
@@ -43,6 +49,8 @@ const MESSAGES: Record<ContractName, Record<number, string>> = {
     15: "This unit has already voted.",
     16: "That number is too large.",
     17: "The reserve cannot cover this on top of the jobs already under way.",
+    18: "A quote can have between 1 and 12 stages.",
+    19: "That stage is not the next one to pay. It may already be paid.",
   },
 };
 
@@ -69,6 +77,7 @@ const NESTED: Record<string, Record<number, ContractName>> = {
   "works.propose": { 1: "registry" },
   "works.vote": { 2: "registry" },
   "works.confirm_and_pay": { 1: "fund", 8: "fund", 11: "fund" },
+  "works.confirm_stage": { 1: "fund", 8: "fund", 11: "fund" },
   "works.open_vote": { 1: "fund" },
 };
 
