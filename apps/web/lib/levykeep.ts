@@ -32,3 +32,9 @@ export function describeDeadline(deadline: bigint, now = Date.now()): string {
     left >= 86_400 ? [Math.floor(left / 86_400), "day"] : left >= 3_600 ? [Math.floor(left / 3_600), "hour"] : [Math.ceil(left / 60), "minute"];
   return `${amount} ${unit}${amount === 1 ? "" : "s"} left to vote`;
 }
+
+/** The exact moment voting ends, in the reader's own language and time zone. */
+export function formatDeadline(deadline: bigint, locale?: string, timeZone?: string): { iso: string; text: string } {
+  const date = new Date(Number(deadline) * 1000);
+  return { iso: date.toISOString(), text: date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone }) };
+}
