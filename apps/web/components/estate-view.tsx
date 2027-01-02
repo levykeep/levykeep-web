@@ -13,6 +13,7 @@ import { DocumentField } from "./document-field";
 import { FundBar } from "./fund-bar";
 import { Job } from "./job";
 import { People } from "./people";
+import { RecoveryPanel } from "./recovery";
 
 const FUND_NOT_OPEN = 1;
 
@@ -27,12 +28,14 @@ async function loadFund(id: bigint): Promise<Fund | undefined> {
 
 async function loadEstate(id: bigint) {
   const estate = await levykeep.estate(id);
-  const [fund, levy, units, works, committed] = await Promise.all([
+  const [fund, levy, units, works, committed, recovery, recoverySecs] = await Promise.all([
     loadFund(id),
     levykeep.levy(id),
     levykeep.unitsOf(id, estate.unit_count),
     levykeep.worksOf(id),
     levykeep.committed(id),
+    levykeep.recoveryOf(id),
+    levykeep.recoverySecs(),
   ]);
   const [due, backing] = await Promise.all([
     Promise.all(units.map((unit) => levykeep.balanceDue(id, unit.id))),
@@ -46,7 +49,7 @@ async function loadEstate(id: bigint) {
       votes: await Promise.all(units.map((unit) => levykeep.voteOf(workId, unit.id))),
     })),
   );
-  return { estate, fund, levy, committed, units: units.map((unit, i) => ({ ...unit, due: due[i]!, backs: backing[i] })), jobs };
+  return { estate, fund, levy, committed, recovery, recoverySecs, units: units.map((unit, i) => ({ ...unit, due: due[i]!, backs: backing[i] })), jobs };
 }
 
 export type EstateData = Awaited<ReturnType<typeof loadEstate>>;
@@ -68,7 +71,7 @@ function EstateDetail({ id }: { id: bigint }) {
     );
   }
 
-  const { estate, fund, levy, committed, units, jobs } = data;
+  const { estate, fund, levy, committed, recovery, recoverySecs, units, jobs } = data;
   const isChair = signer?.address === estate.chair;
   const isManager = signer?.address === estate.manager;
   const mine = units.filter(({ unit }) => unit.owner === signer?.address);
@@ -85,6 +88,9 @@ function EstateDetail({ id }: { id: bigint }) {
         {signer && <p className="you">{roles.length > 0 ? `You are ${roles.join(" and ")}.` : "You have no role in this estate, but anyone can read it."}</p>}
       </div>
       {error && <p className="notice bad" role="alert">{error}</p>}
+      {recovery && mine.some((unit) => unit.id === recovery.unit_id) && (
+        <p className="notice bad" role="alert">Someone has asked to move your unit to another account. If you did not agree to this, stop it under <a href="#recovery">Recover a unit</a>.</p>
+      )}
 
       {!estate.sealed && (
         <section className="panel">
@@ -197,6 +203,8 @@ function EstateDetail({ id }: { id: bigint }) {
       </section>
 
       {estate.sealed && <People id={id} estate={estate} units={units} mine={mine} isChair={isChair} onDone={refresh} />}
+
+      {estate.sealed && <RecoveryPanel id={id} recovery={recovery} waitSecs={recoverySecs} units={units} isChair={isChair} onDone={refresh} />}
 
       <Activity estateId={id} version={data} />
     </>

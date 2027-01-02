@@ -3,7 +3,7 @@
 import { formatAmount, parseAmount, parseStages, type Quote, Status, type Unit, type Work } from "@levykeep/sdk";
 import { useState } from "react";
 import { hashField } from "@/lib/documents";
-import { describeDeadline, levykeep } from "@/lib/levykeep";
+import { describeDeadline, formatDeadline, levykeep } from "@/lib/levykeep";
 import { useWallet } from "@/lib/wallet";
 import { Action, AddressField, Field, text } from "./action";
 import { DocumentField } from "./document-field";
@@ -32,6 +32,7 @@ export function Job({ job, units, unitName, isChair, isManager, onDone }: JobPro
   const [chosen, setChosen] = useState(1);
   const { id, work, quotes, votes } = job;
   const needed = Math.floor(units.length / 2) + 1;
+  const deadline = formatDeadline(work.deadline);
   const ended = Number(work.deadline) * 1000 <= Date.now();
   const ballots = units.filter(({ unit }, i) => unit.owner === signer?.address && votes[i] === undefined);
   const stages = quotes.find((quote) => quote.id === work.chosen_quote)?.quote.stages ?? [];
@@ -73,7 +74,9 @@ export function Job({ job, units, unitName, isChair, isManager, onDone }: JobPro
           </div>
           <p>
             {work.yes} yes, {work.no} no. {needed} yes vote{needed === 1 ? "" : "s"} needed.
-            {work.status === Status.Voting && ` ${describeDeadline(work.deadline)}.`}
+            {work.status === Status.Voting && (
+              <> {describeDeadline(work.deadline)}: <time dateTime={deadline.iso}>{deadline.text}</time>.</>
+            )}
           </p>
         </div>
       )}

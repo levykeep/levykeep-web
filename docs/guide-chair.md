@@ -23,6 +23,12 @@ If the contractor pulls out, choose **Cancel this job** and ask the manager to p
 
 Under **Who runs this estate**, enter the new manager's account and choose **Change the manager**. It takes effect at once.
 
+## Help an owner who lost their key
+
+Under **Recover a unit**, choose the unit and enter the owner's new account. Check in person that the request comes from the real owner. The old account can stop it during the waiting period, and the new account has to confirm at the end.
+
+An estate can recover one unit at a time. If you made a mistake, stop the recovery and start again. If you lose your own key, the owners have to elect a new chair first.
+
 ## Hand over as chair
 
 You cannot appoint your successor. Owners elect the chair: ask them to back the new account on the estate page. It takes over when more than half of all units back it.
