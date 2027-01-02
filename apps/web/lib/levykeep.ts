@@ -25,6 +25,13 @@ export function describePeriod(secs: bigint): string {
   return `${secs / 60n} minutes`;
 }
 
+/** A length of time in the largest unit that fits it exactly enough to read. */
+export function describeWait(secs: bigint): string {
+  const [size, unit] = secs >= DAY ? [DAY, "day"] : secs >= 3_600n ? [3_600n, "hour"] : secs >= 60n ? [60n, "minute"] : [1n, "second"];
+  const amount = secs / size;
+  return `${amount} ${unit}${amount === 1n ? "" : "s"}`;
+}
+
 export function describeDeadline(deadline: bigint, now = Date.now()): string {
   const left = Number(deadline) - Math.floor(now / 1000);
   if (left <= 0) return "Voting has ended";

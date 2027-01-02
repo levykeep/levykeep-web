@@ -11,6 +11,11 @@ const MESSAGES: Record<ContractName, Record<number, string>> = {
     7: "That number is too large.",
     8: "Seal the estate before electing a chair.",
     9: "That account is already the chair.",
+    10: "That account already owns this unit.",
+    11: "This estate already has a recovery under way. Finish or stop it first.",
+    12: "There is no recovery under way.",
+    13: "The waiting period is not over yet.",
+    14: "Only the unit’s owner or the chair can stop a recovery.",
   },
   fund: {
     1: "This estate has not opened a fund yet.",

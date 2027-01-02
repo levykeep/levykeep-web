@@ -11,6 +11,14 @@ export interface Unit {
   owner: string;
 }
 
+/** A request to move a unit whose owner has lost their key. */
+export interface Recovery {
+  unit_id: number;
+  new_owner: string;
+  /** The new owner can complete the recovery from this time on, in seconds. */
+  ready_at: bigint;
+}
+
 export interface Fund {
   token: string;
   reserve_bps: number;

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { describeDeadline, describePeriod, shortAddress } from "./levykeep";
+import { describeDeadline, describePeriod, describeWait, shortAddress } from "./levykeep";
 
 test("periods", () => {
   expect(describePeriod(2_592_000n)).toBe("month");
@@ -14,6 +14,14 @@ test("deadlines", () => {
   expect(describeDeadline(at(61), now)).toBe("2 minutes left to vote");
   expect(describeDeadline(at(3_600), now)).toBe("1 hour left to vote");
   expect(describeDeadline(at(172_800), now)).toBe("2 days left to vote");
+});
+
+test("waiting periods", () => {
+  expect(describeWait(2_592_000n)).toBe("30 days");
+  expect(describeWait(86_400n)).toBe("1 day");
+  expect(describeWait(7_200n)).toBe("2 hours");
+  expect(describeWait(300n)).toBe("5 minutes");
+  expect(describeWait(45n)).toBe("45 seconds");
 });
 
 test("addresses", () => {

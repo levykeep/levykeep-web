@@ -1,7 +1,7 @@
 import { contract } from "@stellar/stellar-sdk";
 import type { LevykeepConfig } from "./config";
 import { type ContractName, explain } from "./errors";
-import type { Estate, Fund, Levy, Quote, Signer, Unit, Work } from "./types";
+import type { Estate, Fund, Levy, Quote, Recovery, Signer, Unit, Work } from "./types";
 
 type Args = Record<string, unknown>;
 
@@ -60,6 +60,15 @@ export class Levykeep {
     return (await this.read<string | null>("registry", "chair_vote_of", { estate_id: estateId, unit_id: unitId })) ?? undefined;
   }
 
+  /** The recovery under way in an estate, if any. */
+  async recoveryOf(estateId: bigint): Promise<Recovery | undefined> {
+    return (await this.read<Recovery | null>("registry", "recovery_of", { estate_id: estateId })) ?? undefined;
+  }
+  /** How long an owner has to stop a recovery. */
+  recoverySecs(): Promise<bigint> {
+    return this.read("registry", "recovery_secs");
+  }
+
   /** Every job for one estate, newest first. */
   async worksOf(estateId: bigint): Promise<{ id: bigint; work: Work }[]> {
     const ids: bigint[] = [];
@@ -93,6 +102,18 @@ export class Levykeep {
   }
   transferUnit(signer: Signer, estateId: bigint, unitId: number, newOwner: string): Promise<void> {
     return this.write(signer, "registry", "transfer_unit", { estate_id: estateId, unit_id: unitId, new_owner: newOwner });
+  }
+  /** Starts the waiting period to move a unit whose owner lost their key. Signed by the chair. */
+  requestRecovery(signer: Signer, estateId: bigint, unitId: number, newOwner: string): Promise<void> {
+    return this.write(signer, "registry", "request_recovery", { estate_id: estateId, unit_id: unitId, new_owner: newOwner });
+  }
+  /** Signed by the unit's owner or the chair. */
+  stopRecovery(signer: Signer, estateId: bigint): Promise<void> {
+    return this.write(signer, "registry", "stop_recovery", { estate_id: estateId, caller: signer.address });
+  }
+  /** Signed by the new owner, once the waiting period is over. */
+  completeRecovery(signer: Signer, estateId: bigint): Promise<void> {
+    return this.write(signer, "registry", "complete_recovery", { estate_id: estateId });
   }
   setManager(signer: Signer, estateId: bigint, newManager: string): Promise<void> {
     return this.write(signer, "registry", "set_manager", { estate_id: estateId, new_manager: newManager });

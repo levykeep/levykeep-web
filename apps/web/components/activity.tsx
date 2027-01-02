@@ -15,6 +15,9 @@ function describe({ name, unitId, workId, data }: IndexedEvent): string {
     case "unit_added": return `${data.label} added`;
     case "units_sealed": return `Unit list sealed at ${data.unit_count}`;
     case "unit_transferred": return `Unit ${unitId} transferred to ${account("to")}`;
+    case "recovery_requested": return `Chair asked to move unit ${unitId} to ${account("new_owner")}`;
+    case "recovery_stopped": return `Recovery of unit ${unitId} stopped by ${account("by")}`;
+    case "unit_recovered": return `Unit ${unitId} recovered: now owned by ${account("to")}`;
     case "manager_changed": return `Manager changed to ${account("new_manager")}`;
     case "chair_vote_cast": return `Unit ${unitId} backed ${account("candidate")} as chair`;
     case "chair_changed": return `Owners elected ${account("new_chair")} as chair`;
